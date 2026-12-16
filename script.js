@@ -1,490 +1,705 @@
 'use strict';
 
-// albums.js wordt automatisch opgebouwd uit de mappen in albums/.
-// De contactknop gebruikt de contactpagina in index.html (geen ongebruikt e-mailadres).
-const grid = document.getElementById('photo-grid');
-const filterBar = document.getElementById('album-filters');
-const galleryStatus = document.getElementById('gallery-status');
-const lightbox = document.getElementById('lightbox');
-const viewerImage = document.getElementById('viewer-image');
-const viewerName = document.getElementById('viewer-name');
-const viewerCount = document.getElementById('viewer-count');
-const viewerStatus = document.getElementById('viewer-status');
-const thumbnails = document.getElementById('viewer-thumbnails');
-const closeButton = document.getElementById('viewer-close');
-const previousButton = document.getElementById('viewer-prev');
-const nextButton = document.getElementById('viewer-next');
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-// Elk bezoek een willekeurige liggende foto als hero; de intro landt op precies die foto.
-const heroPhoto = pickHeroPhoto();
-playIntro();
-const albums = Array.isArray(window.KINGSTON_ALBUMS) ? window.KINGSTON_ALBUMS : [];
-const allPhotos = [];
-let visiblePhotos = [];
-let activePhotoIndex = -1;
-let lastOpenedPhoto = null;
-let selectionAnimation = null;
+// Optional art direction. Unlisted folders get a cover and an album automatically.
+// Each circuit entry represents one race weekend. Use identical circuit names for repeat visits.
+const editions = [
+  {
+    folder: 'ELMS 4hrs Spa 2026 Accredited', title: 'ELMS 4H Spa', circuit: 'Spa-Francorchamps',
+    feature: 'DSC00636', cover: 'DSC04521-2', sequence: ['DSC01596', 'DSC07568'], alt: 'Prototypes emerging from tyre smoke at Spa',
+    description: 'Number 86 Ferrari in black and orange, racing at Spa-Francorchamps'
+  },
+  {
+    folder: 'Magny-Cours GTWC 2026 Accredited', title: 'GTWC Magny-Cours', circuit: 'Magny-Cours',
+    feature: 'DSC06376', cover: 'DSC06437', sequence: ['DSC06287', 'DSC09379'], alt: 'A single car under the orange evening sky at Magny-Cours',
+    description: 'Three sets of tail lights against the sunset at Magny-Cours'
+  },
+  {
+    folder: 'Zolder 24hrs 2026 Accredited', title: '24H Zolder', circuit: 'Zolder',
+    feature: 'DSC06165', cover: 'DSC05423', sequence: ['DSC03634', 'DSC06720'], alt: 'A helmeted driver in blue and orange in the paddock',
+    description: 'An orange Porsche racing a white car into the evening at Zolder'
+  },
+  {
+    folder: 'Barcelona 24hrs 2026 Accredited', title: '24H Barcelona', circuit: 'Barcelona',
+    feature: 'DSC06521', cover: 'DSC02019', sequence: ['DSC00835', 'DSC07959'], alt: 'Gold Porsche cutting across the kerb in Barcelona',
+    description: 'A backlit car following the racing line into the sun in Barcelona'
+  },
+  {
+    folder: 'WEC 6hrs Spa 2026', title: 'WEC 6H Spa', circuit: 'Spa-Francorchamps',
+    feature: 'DSC00842', cover: 'DSC02664', sequence: ['DSC00003', 'DSC03345'], alt: 'Race traffic alongside the red and yellow kerbs at Spa',
+    description: 'A side view of the number 54 Ferrari in motion at Spa'
+  },
+  {
+    folder: 'Gjerdrum', title: 'Gjerdrum', cover: 'DSC00794', sequence: ['DSC01460-2', 'DSC01809'],
+    alt: 'A driver looking out from between two metal pillars'
+  }
+];
 
-function pickHeroPhoto() {
-  const photos = (Array.isArray(window.KINGSTON_ALBUMS) ? window.KINGSTON_ALBUMS : [])
-    .flatMap(album => album.photos.filter(photo => photo.src));
-  // Staande foto's worden in de brede hero te hard bijgesneden.
-  const landscape = photos.filter(photo => photo.width >= photo.height * 1.3);
-  const pool = landscape.length ? landscape : photos;
-  return pool[Math.floor(Math.random() * pool.length)] || null;
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const pad = number => String(number).padStart(2, '0');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const ease = 'cubic-bezier(.2,.75,.2,1)';
+
+function animate(element, frames, duration) {
+  if (!reduced.matches) return element.animate(frames, { duration, easing: ease });
 }
 
-function canAnimate() {
-  return !motionPreference.matches && typeof viewerImage.animate === 'function';
+function make(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
 }
 
-// Door de zoeker: een burst door het portfolio, scherpstellen op de hero-foto en afdrukken.
-// Het vastgelegde beeld wordt de hero; interactie slaat de intro direct over.
-function playIntro() {
-  const intro = document.getElementById('intro');
-  const scene = document.getElementById('intro-scene');
-  const photos = (Array.isArray(window.KINGSTON_ALBUMS) ? window.KINGSTON_ALBUMS : [])
-    .flatMap(album => album.photos.filter(photo => photo.src).map(photo => ({src: photo.src, album: album.name})));
-  if (!intro || !photos.length || motionPreference.matches || window.location.hash || window.scrollY > 0) return;
+function touchGestures(element, { swipe, ignore, startPan }) {
+  let gesture;
+  let suppressClick = false;
 
-  const note = document.getElementById('intro-note');
-  const albumLabel = document.getElementById('intro-album');
-  const counter = document.getElementById('intro-count');
-  const exposure = document.getElementById('intro-exposure');
-  const keeper = photos.find(photo => photo.src === heroPhoto?.src) || photos[0];
-  // Wissel albums af zodat de burst het hele portfolio laat zien.
-  const rest = photos.filter(photo => photo !== keeper);
-  const burst = [];
-  for (let step = Math.max(1, Math.floor(rest.length / 5)), i = 0; i < rest.length && burst.length < 5; i += step) burst.push(rest[i]);
-  const frames = [...burst, keeper].map(photo => {
-    const image = new Image();
-    image.alt = '';
-    image.decoding = 'async';
-    image.src = photo.src;
-    scene.prepend(image);
-    image.classList.toggle('is-keeper', photo === keeper);
-    return {image, album: photo.album};
+  element.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') {
+      suppressClick = false;
+      return;
+    }
+    if (!event.isPrimary) {
+      if (gesture) suppressClick = true;
+      gesture = null;
+      return;
+    }
+    suppressClick = false;
+    if (ignore?.(event.target)) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: startPan?.() };
   });
 
-  const controller = new AbortController();
-  const timers = [];
-  let shot = Math.floor(Math.random() * 400) + 120;
-  const at = (delay, action) => timers.push(window.setTimeout(action, delay));
-  const pick = list => list[Math.floor(Math.random() * list.length)];
-  // Tekst in de zoeker verschijnt als een digitale uitlezing: willekeurige tekens die van links naar rechts vastvallen.
-  function scramble(element, text) {
-    const start = performance.now();
-    (function frame(now) {
-      const settled = Math.floor((now - start) / 22);
-      element.textContent = [...text].map((char, i) => i < settled || char === ' ' ? char : pick([...'ABCDEFGHKMNPRSTVXZ0123456789'])).join('');
-      if (settled < text.length && !controller.signal.aborted) requestAnimationFrame(frame);
-    })(start);
-  }
-  // Spiegelslag: het beeld schokt kort bij elke opname.
-  function slap() {
-    intro.classList.remove('is-slap');
-    void intro.offsetWidth;
-    intro.classList.add('is-slap');
-  }
-  // Elke opname een eigen belichting en een AF-punt dat het onderwerp volgt; de hero-foto in het midden.
-  function expose(frame) {
-    const isKeeper = frame === frames[frames.length - 1];
-    scene.classList.add('is-closed');
-    slap();
-    at(45, () => {
-      frames.forEach(other => other.image.classList.toggle('is-current', other === frame));
-      albumLabel.textContent = frame.album;
-      counter.textContent = String(++shot).padStart(4, '0');
-      exposure.textContent = isKeeper ? '1/2000 · F2.8 · ISO 200'
-        : `${pick(['1/250', '1/1000', '1/1600', '1/3200'])} · ${pick(['F2.8', 'F4', 'F5.6'])} · ISO ${pick([100, 200, 400, 800])}`;
-      intro.style.setProperty('--afx', isKeeper ? '50%' : `${32 + Math.random() * 36}%`);
-      intro.style.setProperty('--afy', isKeeper ? '50%' : `${34 + Math.random() * 32}%`);
-      scene.classList.remove('is-closed');
-    });
-  }
-  function finishIntro() {
-    timers.forEach(window.clearTimeout);
-    intro.hidden = true;
-    frames.forEach(frame => frame.image.remove());
-    document.body.classList.remove('intro-playing');
-    controller.abort();
-  }
-  // Laat het vastgelegde beeld precies op de plek en uitsnede van de hero-foto landen.
-  function handOff() {
-    // De hero-sectie, niet .hero-image: die rechthoek telt de scale(1.08) al mee.
-    const box = document.querySelector('.hero').getBoundingClientRect();
-    const keeperImage = frames[frames.length - 1].image;
-    intro.style.setProperty('--land', `${box.top}px ${window.innerWidth - box.right}px ${window.innerHeight - box.bottom}px ${box.left}px`);
-    Object.assign(keeperImage.style, {
-      top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px`,
-      objectPosition: getComputedStyle(document.querySelector('.hero-image')).backgroundPosition,
-    });
-    document.body.classList.add('intro-handoff');
+  function move(event) {
+    const x = event.clientX - gesture.x;
+    const y = event.clientY - gesture.y;
+    if (!gesture.axis && Math.hypot(x, y) >= 10) {
+      gesture.axis = Math.abs(x) > Math.abs(y) * 1.25 ? 'horizontal' : 'vertical';
+      suppressClick = true;
+    }
+    if (gesture.axis && gesture.pan) gesture.pan(x, y);
+    return x;
   }
 
-  // De sluiter, het scherpstellen en de overdracht, gerekend vanaf het einde van de burst.
-  function schedule(focusStart) {
-    at(focusStart, () => {
-      intro.classList.remove('is-bursting');
-      intro.classList.add('is-hunting');
-      scramble(note, 'Focusing');
-      expose(frames[frames.length - 1]);
-    });
-    at(focusStart + 620, () => {
-      intro.classList.replace('is-hunting', 'is-locked');
-      scramble(note, 'Got it');
-    });
-    at(focusStart + 900, () => {
-      scene.classList.add('is-closed');
-      at(80, () => {
-        counter.textContent = String(++shot).padStart(4, '0');
-        scramble(note, 'Captured');
-        scene.classList.remove('is-closed');
-        handOff();
-        intro.classList.add('is-captured');
-      });
-    });
-    // De titel komt pas op terwijl de zoeker wegvalt.
-    at(focusStart + 1860, () => {
-      intro.classList.add('is-done');
-      document.body.classList.remove('intro-playing');
-    });
-    at(focusStart + 2600, finishIntro);
-  }
-  // Alleen beelden die al geladen zijn komen in de burst; anders flitst er een zwart vlak.
-  // De burst versnelt, zoals een camera die op volle snelheid komt.
-  function play(waited) {
-    const loaded = frames.slice(0, -1).filter(frame => frame.image.complete && frame.image.naturalWidth);
-    let time = Math.max(260, 420 - waited);
-    if (loaded.length) at(time, () => {
-      intro.classList.add('is-bursting');
-      scramble(note, 'Burst');
-    });
-    loaded.forEach((frame, index) => {
-      at(time, () => expose(frame));
-      time += Math.max(70, 150 - index * 20);
-    });
-    schedule(time + 60);
-  }
-
-  document.body.classList.add('intro-playing');
-  intro.hidden = false;
-  at(40, () => {
-    intro.classList.add('is-on');
-    scramble(note, note.textContent);
+  element.addEventListener('pointermove', event => {
+    if (gesture?.id === event.pointerId) move(event);
   });
-  const started = performance.now();
-  const decoded = Promise.all(frames.map(frame => frame.image.decode().catch(() => {})));
-  const patience = new Promise(resolve => at(1200, resolve));
-  Promise.race([decoded, patience]).then(() => {
-    if (!controller.signal.aborted) play(performance.now() - started);
+  element.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const x = move(event);
+    if (!gesture.pan && gesture.axis === 'horizontal' && Math.abs(x) >= 36) swipe(x < 0 ? 1 : -1);
+    gesture = null;
   });
-
-  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'pagehide'].forEach(type => {
-    window.addEventListener(type, finishIntro, {passive: true, signal: controller.signal});
+  element.addEventListener('pointercancel', event => {
+    if (gesture?.id === event.pointerId) gesture = null;
   });
-  motionPreference.addEventListener('change', finishIntro, {signal: controller.signal});
+  element.addEventListener('click', event => {
+    if (!suppressClick || !event.detail || event.pointerType === 'mouse') return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
 }
 
-// Geen rechtermuisklik of slepen op foto's: maakt "Afbeelding opslaan als" onbereikbaar.
-const PROTECTED_PHOTOS = '.photo-card, .viewer-main, .viewer-thumb, .hero, .intro';
-['contextmenu', 'dragstart'].forEach(type => {
-  document.addEventListener(type, event => {
-    if (event.target.closest?.(PROTECTED_PHOTOS)) event.preventDefault();
-  });
-});
+const albums = (window.KINGSTON_ALBUMS || []).filter(album => album.photos.length).map(album => {
+  const info = editions.find(item => item.folder === album.name);
+  const title = info?.title || album.name.replace(/\s+Accredited$/i, '');
+  return {
+    ...album, ...info, title,
+    year: info ? album.name.match(/\b20\d\d\b/)?.[0] : null,
+    href: '#album/' + encodeURIComponent(album.name),
+    order: info ? editions.indexOf(info) : editions.length,
+    hero: album.photos.find(photo => photo.name === info?.feature),
+    art: album.photos.find(photo => photo.name === info?.cover) || album.photos[0]
+  };
+}).sort((a, b) => a.order - b.order);
 
-// Mobiel menu.
-const mobileMenu = document.getElementById('mobile-nav');
-const menuButton = document.getElementById('menu-button');
-function closeMobileMenu() {
-  mobileMenu.hidden = true;
-  menuButton.classList.remove('is-open');
-  menuButton.setAttribute('aria-expanded', 'false');
-  menuButton.setAttribute('aria-label', 'Open menu');
+function loadImage(image, photo, sizes) {
+  image.width = photo.width || 3;
+  image.height = photo.height || 2;
+  if (photo.preview && sizes && photo.width > 720) {
+    image.sizes = sizes;
+    image.srcset = photo.preview + ' 720w, ' + photo.src + ' ' + photo.width + 'w';
+    image.onerror = () => {
+      image.onerror = null;
+      image.removeAttribute('srcset');
+      image.src = photo.src;
+    };
+  }
+  image.src = photo.src;
 }
-menuButton.addEventListener('click', () => {
-  const open = mobileMenu.hidden;
-  mobileMenu.hidden = !open;
-  menuButton.classList.toggle('is-open', open);
-  menuButton.setAttribute('aria-expanded', String(open));
-  menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-});
-mobileMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMobileMenu));
 
-// Topbalk verdwijnt bij naar beneden scrollen en komt terug zodra je omhoog scrolt.
-const header = document.querySelector('.header');
-let lastScrollY = window.scrollY;
-// De achtergrond van de topbalk schuift mee, zodat de schuine lijn naadloos doorloopt met de pagina erachter.
-const syncHeaderBackground = () => header.style.setProperty('--header-bg-y', `${-window.scrollY}px`);
-syncHeaderBackground();
-new ResizeObserver(() => header.style.setProperty('--page-h', `${document.documentElement.scrollHeight}px`)).observe(document.body);
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
-  syncHeaderBackground();
-  if (Math.abs(y - lastScrollY) < 6) return;
-  header.classList.toggle('is-hidden', y > lastScrollY && y > header.offsetHeight && mobileMenu.hidden);
-  lastScrollY = y;
-}, {passive: true});
-window.addEventListener('resize', () => { if (window.innerWidth > 740) closeMobileMenu(); });
+function photoElement(photo, alt = '', sizes = '50vw') {
+  const image = new Image();
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.alt = alt;
+  loadImage(image, photo, sizes);
+  return image;
+}
 
-function makeFilter(label, category, count) {
-  const button = document.createElement('button');
+// The cover is user-controlled. Decode the incoming plate before lifting the mask.
+const features = albums.filter(album => album.hero);
+if (!features.length && albums.length) {
+  const album = albums[0];
+  features.push({ ...album, hero: album.photos.find(p => p.width > p.height) || album.art });
+}
+
+const stage = $('.stage');
+const frames = $('.frames');
+const silhouettes = { DSC00636: 'roof', DSC00842: 'wec-roof', DSC06165: 'zolder-roof' };
+let current = 0;
+let changeId = 0;
+
+function transitionCover(slide, previous, direction) {
+  stage.append(slide);
+  if (!previous || reduced.matches) {
+    previous?.remove();
+    return;
+  }
+
+  // On rapid navigation, complete both halves of the incoming wipe together.
+  for (const layer of previous.children) {
+    layer.getAnimations().forEach(animation => animation.finish());
+  }
+
+  const left = 'inset(0 100% 0 0)';
+  const right = 'inset(0 0 0 100%)';
+  const full = 'inset(0 0 0 0)';
+  const enter = [{ clipPath: direction > 0 ? right : left }, { clipPath: full }];
+  const exit = [{ clipPath: full }, { clipPath: direction > 0 ? left : right }];
+  const [background, foreground] = slide.children;
+  const outgoing = previous.querySelector('.foreground');
+  const wipe = animate(background, enter, 750);
+  if (foreground) animate(foreground, enter, 750);
+  if (outgoing) animate(outgoing, exit, 750);
+  wipe.finished.then(() => previous.remove());
+  for (const plate of slide.querySelectorAll('.plate')) {
+    animate(plate, [{ transform: 'scale(1.075)' }, { transform: 'scale(1)' }], 1050);
+  }
+}
+
+async function showFeature(index, direction = 1) {
+  current = (index + features.length) % features.length;
+  const id = ++changeId;
+  const album = features[current];
+  const photo = album.hero;
+  const slide = document.importNode($('#cover').content.firstElementChild, true);
+  slide.dataset.shot = photo.name;
+  const image = slide.querySelector('.shot');
+  loadImage(image, photo, '(orientation: portrait) 115svh, 100vw');
+  const previous = stage.querySelector('.slide:last-child');
+  if (previous) {
+    await image.decode().catch(() => {});
+    if (id !== changeId) return;
+  }
+  if (silhouettes[photo.name]) {
+    const foreground = slide.firstElementChild.cloneNode(true);
+    foreground.classList.add('foreground');
+    foreground.querySelector('.plate').style.clipPath = 'url(#' + silhouettes[photo.name] + ')';
+    slide.append(foreground);
+  }
+  transitionCover(slide, previous, direction);
+  $('#feature').href = album.href;
+  $('#feature').setAttribute('aria-label', 'View ' + album.title + ' album. ' + (album.description || ''));
+  $('.frame-number').textContent = pad(current + 1) + ' / ' + pad(features.length);
+  const title = $('.feature-title span');
+  title.textContent = [album.title, album.year].filter(Boolean).join(' ');
+  animate(title, [{ opacity: 0, transform: 'translateY(60%)' }, { opacity: 1, transform: 'none' }], 500);
+  [...frames.children].forEach((button, i) => button.setAttribute('aria-pressed', i === current));
+}
+
+features.forEach((album, index) => {
+  const button = make('button');
   button.type = 'button';
-  button.className = 'filter';
-  button.dataset.filter = category;
-  button.append(document.createTextNode(label + ' '));
-  const total = document.createElement('small');
-  total.textContent = count;
-  button.append(total);
-  button.addEventListener('click', () => setFilter(category));
-  filterBar.append(button);
+  button.setAttribute('aria-label', 'Feature ' + album.title);
+  button.append(photoElement(album.hero, '', '90px'));
+  button.onclick = () => { if (index !== current) showFeature(index, index - current); };
+  frames.append(button);
+});
+if (features.length) showFeature(0);
+else $('.deck').hidden = true;
+$('.picker').hidden = features.length < 2;
+$('.picker .prev').onclick = () => showFeature(current - 1, -1);
+$('.picker .next').onclick = () => showFeature(current + 1);
+touchGestures($('#top'), {
+  ignore: target => target.closest('.deck a, .deck button'),
+  swipe: delta => {
+    if (features.length > 1) showFeature(current + delta, delta);
+  }
+});
+// Archive totals are scoped to the folders actually in this edition.
+const races = albums.filter(album => album.circuit);
+const stats = {
+  photos: albums.reduce((total, album) => total + album.photos.length, 0),
+  races: races.length,
+  circuits: new Set(races.map(album => album.circuit)).size,
+  albums: albums.length
+};
+
+function onArrival(element, action) {
+  if (reduced.matches || !('IntersectionObserver' in window)) return action();
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    action();
+  });
+  observer.observe(element);
 }
 
-function setFilter(category) {
-  filterBar.querySelectorAll('.filter').forEach(button => {
-    const selected = button.dataset.filter === category;
-    button.classList.toggle('is-active', selected);
-    button.setAttribute('aria-pressed', String(selected));
+for (const [key, count] of Object.entries(stats)) {
+  const number = $('#total-' + key);
+  number.textContent = pad(count);
+  onArrival(number, () => {
+    if (reduced.matches) return;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / 1000);
+      number.textContent = pad(Math.round(count * (1 - (1 - t) ** 4)));
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   });
-  allPhotos.forEach(card => {
-    card.hidden = category !== 'all' && card.dataset.category !== category;
-    card.classList.remove('filter-enter');
-  });
-  visiblePhotos = allPhotos.filter(card => !card.hidden);
-  showPreview(visiblePhotos);
-  if (canAnimate()) {
-    void grid.offsetWidth;
-    visiblePhotos.slice(0, GRID_PREVIEW).forEach((card, index) => {
-      card.style.setProperty('--stagger', `${Math.min(index, 7) * 38}ms`);
-      card.classList.add('filter-enter');
+}
+
+// Move across a cover to preview more of the sequence without leaving the index.
+const portfolio = $('.albums');
+function addWork(album, index) {
+  const link = make('a', 'work');
+  link.href = album.href;
+  const print = make('div', 'print');
+  const sizes = '(max-width: 700px) 90vw, 50vw';
+  const cover = photoElement(album.art, album.alt || album.title, sizes);
+  const marker = make('div', 'scrub');
+  const previews = [album.art, ...(album.sequence || []).map(name => album.photos.find(p => p.name === name))]
+    .filter(Boolean);
+  print.append(cover);
+  if (previews.length > 1) {
+    previews.forEach(() => marker.append(make('i')));
+    let displayed = 0;
+    let request = 0;
+    async function preview(next) {
+      if (next === displayed) return;
+      displayed = next;
+      const ticket = ++request;
+      const incoming = next ? photoElement(previews[next], '', sizes) : cover;
+      if (next) {
+        incoming.loading = 'eager';
+        await incoming.decode().catch(() => {});
+        if (ticket !== request || !incoming.naturalWidth) return;
+      }
+      print.firstElementChild.replaceWith(incoming);
+      [...marker.children].forEach((item, i) => item.classList.toggle('current', i === next));
+      animate(incoming, [{ opacity: .7, transform: 'scale(1.055)' }, {}], 480);
+    }
+    marker.children[0].className = 'current';
+    print.append(marker);
+    print.onpointermove = event => {
+      if (portfolio.dataset.layout === 'index' || reduced.matches || event.pointerType !== 'mouse') return;
+      const { x, width } = print.getBoundingClientRect();
+      preview(Math.max(0, Math.min(previews.length - 1, Math.floor((event.clientX - x) / width * previews.length))));
+    };
+    print.onpointerleave = event => {
+      if (event.pointerType === 'mouse') preview(0);
+    };
+    touchGestures(print, {
+      ignore: () => portfolio.dataset.layout === 'index',
+      swipe: delta => preview((displayed + delta + previews.length) % previews.length)
     });
   }
+  const count = album.photos.length;
+  const detail = make('span', 'work-detail micro', [album.year, pad(count) + (count === 1 ? ' photo' : ' photos')].filter(Boolean).join('   /   '));
+  const title = make('h3', '', album.title);
+  link.append(make('span', 'work-id micro', pad(index + 1)), print, title, detail, $('.book svg').cloneNode(true));
+  portfolio.append(link);
+  onArrival(link, () => link.classList.add('arrived'));
+}
+albums.forEach(addWork);
+if (!albums.length) portfolio.textContent = 'The photo archive is currently empty.';
+
+function switchView(selector, key, target, afterSwitch) {
+  const buttons = $$(selector + ' button');
+  for (const button of buttons) {
+    button.onclick = () => {
+      if (target.dataset[key] === button.dataset[key]) return;
+      buttons.forEach(item => item.setAttribute('aria-pressed', item === button));
+      target.dataset[key] = button.dataset[key];
+      afterSwitch?.();
+      animate(target, [{ opacity: .25, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 450);
+    };
+  }
+}
+switchView('.portfolio .switch', 'layout', portfolio);
+
+const portraitAlbum = albums.find(album => album.folder === 'ELMS 4hrs Spa 2026 Accredited');
+const portrait = portraitAlbum?.photos.find(p => p.name === 'DSC08798');
+if (portrait) {
+  const link = $('.portrait');
+  const label = make('span', 'micro', 'Driver portrait  /  ELMS 4H Spa');
+  label.append($('.book svg').cloneNode(true));
+  link.hidden = false;
+  link.href = portraitAlbum.href;
+  link.append(photoElement(portrait, 'A driver adjusting his helmet strap at Spa', '45vw'), label);
+  onArrival(link, () => link.classList.add('arrived'));
 }
 
-// De grid toont 11 foto's en een twaalfde tegel met "•••"; de viewer bevat altijd het hele album.
-const GRID_PREVIEW = 12;
-function showPreview(cards) {
-  const truncated = cards.length > GRID_PREVIEW;
-  grid.querySelectorAll('.photo-more').forEach(label => label.remove());
-  allPhotos.forEach(card => {
-    card.classList.remove('is-more', 'is-overflow');
-    if (card.dataset.label) card.setAttribute('aria-label', card.dataset.label);
-  });
-  if (!truncated) return;
-  cards.slice(GRID_PREVIEW).forEach(card => card.classList.add('is-overflow'));
-  const moreCard = cards[GRID_PREVIEW - 1];
-  const remaining = cards.length - (GRID_PREVIEW - 1);
-  moreCard.classList.add('is-more');
-  moreCard.setAttribute('aria-label', `View ${remaining} more photos`);
-  const label = document.createElement('span');
-  label.className = 'photo-more';
-  label.setAttribute('aria-hidden', 'true');
-  const dots = document.createElement('b');
-  dots.textContent = '•••';
-  const count = document.createElement('small');
-  count.textContent = `+${remaining} photos`;
-  label.append(dots, count);
-  moreCard.append(label);
-}
+const copy = $('.copy');
+copy.hidden = !navigator.clipboard;
+let clearCopy;
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('.details a').textContent);
+    $('.copied').textContent = 'Copied';
+  } catch {
+    $('.copied').textContent = 'Select the address to copy';
+  }
+  clearTimeout(clearCopy);
+  clearCopy = setTimeout(() => { $('.copied').textContent = ''; }, 2500);
+};
 
-function updateGalleryState() {
-  filterBar.querySelectorAll('.filter').forEach(button => {
-    const category = button.dataset.filter;
-    const count = allPhotos.filter(card => category === 'all' || card.dataset.category === category).length;
-    button.querySelector('small').textContent = count;
-    button.hidden = count === 0;
-  });
-  const selected = filterBar.querySelector('.is-active:not([hidden])');
-  setFilter(selected ? selected.dataset.filter : 'all');
-  galleryStatus.hidden = allPhotos.length > 0;
-  galleryStatus.textContent = 'No photos are available right now.';
-  const hero = document.querySelector('.hero-image');
-  if (allPhotos.length) {
-    const heroCard = allPhotos.find(card => card.dataset.full === heroPhoto?.src) || allPhotos[0];
-    const heroURL = new URL(heroCard.dataset.full, document.baseURI).href;
-    hero.style.backgroundImage = `url(${JSON.stringify(heroURL)})`;
-    // Onderschrift: het album van de hero-foto, zonder de toevoeging "Accredited".
-    const heroAlbum = albums.find(album => album.photos.some(photo => photo.src === heroCard.dataset.full));
-    if (heroAlbum) {
-      document.getElementById('hero-caption-album').textContent = heroAlbum.name.replace(/\s*Accredited$/i, '');
-      document.getElementById('hero-caption').hidden = false;
+// Justified rows preserve the original crops, even when portrait and landscape
+// frames are mixed. Set each row's relative widths once per density change.
+const wall = $('.photos');
+const narrowWall = matchMedia('(max-width: 700px)');
+let activeAlbum;
+function arrangeWall() {
+  const [large, compact] = narrowWall.matches ? [1.65, 3.3] : [3.85, 6.9];
+  const target = wall.dataset.size === 'large' ? large : compact;
+  const photos = activeAlbum.photos;
+  let row = [];
+  let weight = 0;
+  function justify(last) {
+    const total = last ? Math.max(weight, target) : weight;
+    for (const { tile, ratio } of row) {
+      const fraction = ratio / total;
+      tile.style.width = 'calc(' + fraction * 100 + '% - var(--gap) * ' + (row.length - 1) * fraction + ')';
+      tile.style.aspectRatio = ratio;
+      if (tile.firstChild.srcset) tile.firstChild.sizes = Math.ceil(fraction * 92) + 'vw';
     }
+    row = [];
+    weight = 0;
+  }
+  photos.forEach((photo, index) => {
+    const ratio = photo.width && photo.height ? photo.width / photo.height : 1.5;
+    if (row.length && weight + ratio / 2 > target) justify(false);
+    row.push({ tile: wall.children[index], ratio });
+    weight += ratio;
+  });
+  justify(true);
+}
+
+narrowWall.addEventListener('change', () => {
+  if (activeAlbum) arrangeWall();
+});
+
+switchView('.toolbar .switch', 'size', wall, () => {
+  const anchor = [...wall.children].find(tile => tile.getBoundingClientRect().bottom > innerHeight / 3);
+  const wasScrolled = wall.getBoundingClientRect().top < 0;
+  arrangeWall();
+  if (anchor && wasScrolled) anchor.scrollIntoView({ block: 'center', behavior: 'instant' });
+});
+
+function openAlbum(album) {
+  const index = albums.indexOf(album);
+  activeAlbum = album;
+  $('.album-head .tracks').textContent = ['Album ' + pad(index + 1), album.year].filter(Boolean).join(' / ');
+  $('.album-head h1').textContent = album.title;
+  $('#photo-total').textContent = album.photos.length + (album.photos.length === 1 ? ' photograph' : ' photographs');
+  document.title = album.title + ' — Kingston Photography';
+  const next = albums[(index + 1) % albums.length];
+  $('.next-work').hidden = albums.length < 2;
+  $('.next-work').href = next.href;
+  $('.next-work .display').textContent = next.title;
+  const tiles = album.photos.map((photo, i) => {
+    const button = make('button', 'tile');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'View photograph ' + (i + 1) + ' of ' + album.photos.length);
+    button.append(photoElement(photo, '', '32vw'));
+    button.onclick = () => openViewer(i);
+    return button;
+  });
+  wall.replaceChildren(...tiles);
+  arrangeWall();
+}
+
+// Bring navigation back on upward scroll without obscuring the galleries.
+const header = $('.masthead');
+const menuToggle = $('.menu-toggle');
+function toggleMenu(open) {
+  header.classList.toggle('menu-open', open);
+  menuToggle.setAttribute('aria-expanded', open);
+  if (open) {
+    const cover = stage.querySelector('.slide:last-child .shot');
+    if (cover) header.style.setProperty('--menu-image', 'url("' + cover.currentSrc + '")');
+  }
+}
+menuToggle.onclick = () => toggleMenu(!header.classList.contains('menu-open'));
+matchMedia('(max-width: 960px)').addEventListener('change', () => toggleMenu(false));
+const sections = ['top', 'photos', 'about', 'contact'].map(id => document.getElementById(id));
+const navLinks = $$('nav a');
+let activeLink = 0;
+let lastY = 0;
+function updateHeader() {
+  const y = window.scrollY;
+  const away = !activeAlbum && y > innerHeight * .85;
+  header.classList.toggle('scrolled', y > 32);
+  header.classList.toggle('away', away);
+  if (!away || Math.abs(y - lastY) > 8) {
+    header.classList.toggle('returning', away && y < lastY);
+    lastY = y;
+  }
+  if (activeAlbum && activeLink === 1) return;
+  const visible = sections.filter(item => item.getBoundingClientRect().top <= innerHeight * .47);
+  const index = activeAlbum ? 1 : Math.max(0, visible.length - 1);
+  if (index === activeLink) return;
+  activeLink = index;
+  navLinks.forEach((item, i) => {
+    if (i === index) item.setAttribute('aria-current', 'location');
+    else item.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', updateHeader, { passive: true });
+
+const homeTitle = document.title;
+const viewer = $('#viewer');
+const home = $('#home');
+const detail = $('#album');
+
+// Preserve the user's place on Back, including when returning from a long album.
+history.scrollRestoration = 'manual';
+function route(restore = false) {
+  toggleMenu(false);
+  const album = albums.find(item => item.href === location.hash);
+  const changedView = Boolean(album || activeAlbum);
+  if (viewer.open) viewer.close();
+  home.hidden = Boolean(album);
+  detail.hidden = !album;
+  document.body.classList.toggle('in-album', !!album);
+  if (album) {
+    openAlbum(album);
+    $('.album-head h1').focus({ preventScroll: true });
   } else {
-    hero.style.backgroundImage = 'none';
+    document.title = homeTitle;
+    activeAlbum = null;
+    wall.replaceChildren();
   }
+  const target = document.getElementById(location.hash.slice(1)) || home;
+  if (restore && history.state?.scrollY != null) {
+    window.scrollTo({ top: history.state.scrollY, behavior: 'instant' });
+  } else if (album || changedView || restore) {
+    (album ? detail : target).scrollIntoView({ behavior: 'instant' });
+  } else {
+    target.scrollIntoView();
+  }
+  updateHeader();
+  if (changedView) animate(album ? detail : home, [{ opacity: .15 }, { opacity: 1 }], 420);
 }
 
-// Gebruik tekstnodes: album- en bestandsnamen zijn tekst, nooit HTML.
-makeFilter('All', 'all', albums.reduce((sum, album) => sum + album.photos.length, 0));
-albums.forEach((album, albumIndex) => {
-  const category = `album-${albumIndex}`;
-  makeFilter(album.name, category, album.photos.length);
-  album.photos.forEach(photo => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'photo-card';
-    card.dataset.category = category;
-    card.dataset.full = photo.src;
-    card.dataset.caption = album.name;
-    card.dataset.label = `View ${photo.name} — ${album.name}`;
-    card.setAttribute('aria-label', card.dataset.label);
-    const img = document.createElement('img');
-    img.alt = `${album.name} — ${photo.name}`;
-    img.loading = allPhotos.length < 4 ? 'eager' : 'lazy';
-    img.decoding = 'async';
-    img.addEventListener('error', () => {
-      const index = allPhotos.indexOf(card);
-      if (index === -1) return;
-      allPhotos.splice(index, 1);
-      card.remove();
-      if (lightbox.open) closePhoto();
-      updateGalleryState();
-    });
-    img.src = photo.src;
-    const zoom = document.createElement('span');
-    zoom.className = 'photo-zoom';
-    zoom.setAttribute('aria-hidden', 'true');
-    zoom.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg>';
-    card.append(img, zoom);
-    card.addEventListener('click', () => openPhoto(card));
-    allPhotos.push(card);
-    grid.append(card);
-  });
-});
-setFilter('all');
-updateGalleryState();
-
-// Cijferstrook: de cijfers met data-count tellen op zodra ze in beeld komen.
-function countUp(counter) {
-  const target = Number(counter.dataset.target);
-  if (!target) return;
-  const start = performance.now();
-  const duration = 1300;
-  (function frame(now) {
-    const progress = Math.min(1, (now - start) / duration);
-    counter.textContent = Math.round(target * (1 - Math.pow(1 - progress, 3)));
-    if (progress < 1) requestAnimationFrame(frame);
-  })(start);
-}
-const counters = document.querySelectorAll('[data-count]');
-if (canAnimate()) {
-  counters.forEach(counter => {
-    counter.dataset.target = counter.textContent;
-    counter.textContent = '0';
-  });
-}
-const countObserver = new IntersectionObserver(entries => {
-  if (document.body.classList.contains('intro-playing')) return;
-  if (!entries.some(entry => entry.isIntersecting)) return;
-  counters.forEach(countUp);
-  countObserver.disconnect();
-}, {threshold: .6});
-countObserver.observe(document.querySelector('.stats'));
-// Tijdens de intro wachten; daarna opnieuw kijken of de strook al in beeld is.
-new MutationObserver((changes, watcher) => {
-  if (document.body.classList.contains('intro-playing')) return;
-  watcher.disconnect();
-  countObserver.unobserve(document.querySelector('.stats'));
-  countObserver.observe(document.querySelector('.stats'));
-}).observe(document.body, {attributes: true, attributeFilter: ['class']});
-
-function updateThumbnails(index) {
-  Array.from(thumbnails.children).forEach((button, position) => {
-    const selected = position === index;
-    button.classList.toggle('is-selected', selected);
-    button.setAttribute('aria-pressed', String(selected));
-    if (selected && lightbox.open) {
-      button.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: motionPreference.matches ? 'instant' : 'smooth'});
+document.addEventListener('click', event => {
+  const anchor = event.target.closest('a[href^="#"]');
+  if (!anchor || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (location.hash !== anchor.hash) {
+    history.replaceState({ scrollY }, '');
+    history.pushState(null, '', anchor.hash);
+  }
+  route();
+  if (!activeAlbum) {
+    const section = document.getElementById(location.hash.slice(1));
+    if (section) {
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
     }
-  });
-}
-
-function updateImageStatus() {
-  if (!lightbox.open) return;
-  const loaded = viewerImage.complete && viewerImage.naturalWidth > 0;
-  viewerImage.style.visibility = loaded ? 'visible' : 'hidden';
-  viewerStatus.hidden = loaded;
-  viewerStatus.textContent = viewerImage.complete ? 'This image could not be loaded.' : 'Loading photo…';
-}
-viewerImage.addEventListener('load', updateImageStatus);
-viewerImage.addEventListener('error', updateImageStatus);
-
-function selectPhoto(index, initial = false) {
-  const card = visiblePhotos[index];
-  if (!card) return;
-  const changed = activePhotoIndex !== index;
-  activePhotoIndex = index;
-  if (selectionAnimation) selectionAnimation.cancel();
-  viewerImage.alt = card.querySelector('img').alt;
-  viewerImage.src = card.dataset.full;
-  viewerName.textContent = card.dataset.caption;
-  viewerCount.textContent = `${String(index + 1).padStart(2, '0')} / ${String(visiblePhotos.length).padStart(2, '0')}`;
-  previousButton.disabled = nextButton.disabled = visiblePhotos.length < 2;
-  updateImageStatus();
-  updateThumbnails(index);
-  if (changed && !initial && canAnimate()) {
-    selectionAnimation = viewerImage.animate([
-      {opacity: 0.2, transform: 'scale(.985)'},
-      {opacity: 1, transform: 'scale(1)'}
-    ], {duration: 250, easing: 'ease-out'});
   }
-}
-
-function openPhoto(card) {
-  if (lightbox.open) return;
-  lastOpenedPhoto = card;
-  visiblePhotos = allPhotos.filter(photo => !photo.hidden);
-  thumbnails.replaceChildren();
-  visiblePhotos.forEach((photo, index) => {
-    const thumb = document.createElement('button');
-    thumb.type = 'button';
-    thumb.className = 'viewer-thumb';
-    thumb.setAttribute('aria-label', `View photo ${index + 1}: ${photo.querySelector('img').alt}`);
-    const image = document.createElement('img');
-    image.src = photo.querySelector('img').src;
-    image.alt = '';
-    image.loading = 'lazy';
-    thumb.append(image);
-    thumb.addEventListener('click', () => selectPhoto(index));
-    thumbnails.append(thumb);
-  });
-  lightbox.showModal();
-  document.body.classList.add('modal-open');
-  selectPhoto(visiblePhotos.indexOf(card), true);
-  closeButton.focus({preventScroll: true});
-}
-
-// Synchronous closing avoids stale zoom promises hiding a newly opened image.
-function closePhoto() {
-  if (lightbox.open) lightbox.close();
-}
-function stepPhoto(step) {
-  if (lightbox.open && visiblePhotos.length) {
-    selectPhoto((activePhotoIndex + step + visiblePhotos.length) % visiblePhotos.length);
-  }
-}
-previousButton.addEventListener('click', () => stepPhoto(-1));
-nextButton.addEventListener('click', () => stepPhoto(1));
-closeButton.addEventListener('click', closePhoto);
-lightbox.addEventListener('click', event => { if (event.target === lightbox) closePhoto(); });
-lightbox.addEventListener('cancel', event => { event.preventDefault(); closePhoto(); });
-lightbox.addEventListener('close', () => {
-  // A queued close event must never clear a dialog that has reopened.
-  if (lightbox.open) return;
-  if (selectionAnimation) selectionAnimation.cancel();
-  document.body.classList.remove('modal-open');
-  viewerImage.removeAttribute('src');
-  viewerImage.style.visibility = 'hidden';
-  activePhotoIndex = -1;
-  if (lastOpenedPhoto?.isConnected) lastOpenedPhoto.focus({preventScroll: true});
 });
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !mobileMenu.hidden) {
-    closeMobileMenu();
-    if (!lightbox.open) menuButton.focus();
+
+window.addEventListener('popstate', () => route(true));
+route(true);
+
+// Full-resolution viewer. Keep just the active thumbnail in the tab sequence.
+const canvas = $('.canvas');
+const rail = $('.rail');
+let selected = 0;
+let imageRequest = 0;
+
+function centerThumbnail() {
+  const thumb = rail.children[selected];
+  rail.scrollTo({ left: thumb.offsetLeft + (thumb.offsetWidth - rail.clientWidth) / 2, behavior: 'instant' });
+}
+
+function fillWindow(expanded) {
+  viewer.classList.toggle('expanded', expanded);
+  $('.expand').setAttribute('aria-pressed', expanded);
+  if (!expanded && viewer.open) centerThumbnail();
+  if (expanded && rail.contains(document.activeElement)) $('.expand').focus();
+  revealControls();
+}
+
+let controlsTimer;
+let touchControls = matchMedia('(hover: none)').matches;
+function revealControls() {
+  clearTimeout(controlsTimer);
+  viewer.classList.remove('idle');
+  if (viewer.classList.contains('expanded') && !touchControls) {
+    controlsTimer = setTimeout(() => viewer.classList.add('idle'), 1600);
   }
-  if (!lightbox.open || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.key === 'ArrowRight') { event.preventDefault(); stepPhoto(1); }
-  if (event.key === 'ArrowLeft') { event.preventDefault(); stepPhoto(-1); }
+}
+viewer.addEventListener('pointerdown', event => {
+  touchControls = event.pointerType === 'touch';
+  revealControls();
+});
+viewer.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse') touchControls = false;
+  if (viewer.classList.contains('expanded')) revealControls();
+});
+
+$('.expand').onclick = () => fillWindow(!viewer.classList.contains('expanded'));
+
+const zoomFactor = 2.2;
+canvas.style.setProperty('--zoom', zoomFactor);
+let zoomX = .5;
+let zoomY = .5;
+
+// Only pan along an axis when the zoomed photograph fills it. The image
+// element also includes the black margins added by object-fit: contain.
+function limitOrigin(position, frame, photo) {
+  const inset = Math.min(.5, (1 - photo / frame) * zoomFactor / (2 * (zoomFactor - 1)));
+  return Math.max(inset, Math.min(1 - inset, position));
+}
+
+function setZoom(zoomed, x = .5, y = .5) {
+  const image = canvas.querySelector('img');
+  if (zoomed && image.naturalWidth && image.clientWidth && image.clientHeight) {
+    const scale = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight);
+    x = limitOrigin(x, image.clientWidth, image.naturalWidth * scale);
+    y = limitOrigin(y, image.clientHeight, image.naturalHeight * scale);
+  }
+  zoomX = x;
+  zoomY = y;
+  canvas.classList.toggle('zoomed', zoomed);
+  $('.magnify').setAttribute('aria-pressed', zoomed);
+  canvas.style.setProperty('--x', zoomX * 100 + '%');
+  canvas.style.setProperty('--y', zoomY * 100 + '%');
+}
+
+new ResizeObserver(() => {
+  if (!viewer.open) return;
+  if (canvas.classList.contains('zoomed')) setZoom(true, zoomX, zoomY);
+  if (!viewer.classList.contains('expanded')) centerThumbnail();
+}).observe(canvas);
+
+function point(event) {
+  const box = canvas.getBoundingClientRect();
+  return [(event.clientX - box.x) / box.width, (event.clientY - box.y) / box.height];
+}
+
+canvas.onpointermove = event => {
+  if (event.pointerType !== 'touch' && canvas.classList.contains('zoomed')) setZoom(true, ...point(event));
+};
+canvas.onclick = event => setZoom(!canvas.classList.contains('zoomed'), ...point(event));
+$('.magnify').onclick = () => setZoom(!canvas.classList.contains('zoomed'));
+touchGestures(canvas, {
+  swipe: delta => {
+    if (viewer.open && activeAlbum.photos.length > 1) showPhoto(selected + delta);
+  },
+  startPan: () => {
+    if (!canvas.classList.contains('zoomed')) return;
+    const image = canvas.querySelector('img');
+    const [x, y] = [zoomX, zoomY];
+    const width = Math.max(1, image.offsetWidth) * (zoomFactor - 1);
+    const height = Math.max(1, image.offsetHeight) * (zoomFactor - 1);
+    return (dx, dy) => {
+      if (canvas.classList.contains('zoomed')) setZoom(true, x - dx / width, y - dy / height);
+    };
+  }
+});
+
+async function showPhoto(index) {
+  setZoom(false);
+  const album = activeAlbum;
+  const length = album.photos.length;
+  const old = rail.children[selected];
+  old?.setAttribute('aria-pressed', 'false');
+  if (old) old.tabIndex = -1;
+  selected = (index + length) % length;
+  const thumb = rail.children[selected];
+  thumb.setAttribute('aria-pressed', 'true');
+  thumb.tabIndex = 0;
+  if (rail.contains(document.activeElement)) thumb.focus({ preventScroll: true });
+  centerThumbnail();
+  $('.counter').textContent = pad(selected + 1) + ' / ' + pad(length);
+  const photo = album.photos[selected];
+  const ticket = ++imageRequest;
+  const status = $('.canvas p');
+  const pending = setTimeout(() => {
+    if (ticket === imageRequest) status.textContent = 'Loading photograph…';
+  }, 300);
+  const image = new Image();
+  image.src = photo.src;
+  image.alt = (photo === album.art && album.alt) || (photo === album.hero && album.description)
+    || album.title + ', photograph ' + (selected + 1) + ' of ' + length;
+  await image.decode().catch(() => {});
+  clearTimeout(pending);
+  if (ticket !== imageRequest || !viewer.open) return;
+  status.textContent = image.naturalWidth ? '' : 'This photograph could not be loaded.';
+  image.hidden = !image.naturalWidth;
+  $('.canvas img').replaceWith(image);
+  animate(image, [{ opacity: .35 }, { opacity: 1 }], 280);
+}
+
+function openViewer(index) {
+  const { photos, title } = activeAlbum;
+  $('#viewer-title').textContent = title;
+  $('.canvas img').hidden = true;
+  $('.canvas p').textContent = '';
+  rail.replaceChildren(...photos.map((photo, i) => {
+    const button = make('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.setAttribute('aria-label', 'Photograph ' + (i + 1));
+    button.onclick = () => showPhoto(i);
+    button.append(photoElement(photo, '', '90px'));
+    return button;
+  }));
+  viewer.showModal();
+  showPhoto(index);
+  animate(viewer, [{ opacity: 0 }, { opacity: 1 }], 250);
+}
+
+$('.exit').onclick = () => viewer.close();
+$('#viewer .prev').onclick = () => showPhoto(selected - 1);
+$('#viewer .next').onclick = () => showPhoto(selected + 1);
+viewer.onclose = () => {
+  imageRequest++;
+  fillWindow(false);
+  rail.replaceChildren();
+  $('.canvas img').removeAttribute('src');
+};
+rail.onwheel = event => {
+  if (event.deltaY && !event.deltaX && rail.scrollWidth > rail.clientWidth) {
+    event.preventDefault();
+    rail.scrollLeft += event.deltaY;
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (header.classList.contains('menu-open')) {
+    if (event.key === 'Escape') toggleMenu(false);
+    return;
+  }
+  const delta = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (viewer.open) {
+    if (delta) showPhoto(selected + delta);
+    else if (event.key === 'f') fillWindow(!viewer.classList.contains('expanded'));
+    else if (event.key === 'Home') showPhoto(0);
+    else if (event.key === 'End') showPhoto(activeAlbum.photos.length - 1);
+    else if (event.key === 'Escape' && canvas.classList.contains('zoomed')) setZoom(false);
+    else if (event.key === 'Escape' && viewer.classList.contains('expanded')) fillWindow(false);
+    else return;
+  } else if (delta && !activeAlbum && features.length > 1 && scrollY < innerHeight / 2) {
+    showFeature(current + delta, delta);
+    if (frames.contains(document.activeElement)) frames.children[current].focus({ preventScroll: true });
+  } else return;
+  event.preventDefault();
 });

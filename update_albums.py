@@ -84,6 +84,9 @@ def scan_albums(root=ROOT):
             size = image_size(photo)
             if size:
                 entry['width'], entry['height'] = size
+            preview = root / 'previews' / (str(photo.relative_to(root)) + '.webp')
+            if preview.is_file() and preview.stat().st_mtime >= photo.stat().st_mtime:
+                entry['preview'] = 'previews/' + entry['src'] + '.webp'
             photos.append(entry)
         if photos:
             albums.append({'name': album.name, 'photos': photos})
