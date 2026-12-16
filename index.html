@@ -3,90 +3,183 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09110c">
-  <meta name="description" content="Kingston Photography — Shaun, freelance motorsport photographer and partner of PitlaneNews. Also landscape, street and portrait. View the portfolio.">
-  <meta property="og:title" content="Kingston Photography">
-  <meta property="og:description" content="From landscapes and motorsport to street photography, portraits and personal work. View the Kingston Photography portfolio.">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>Kingston Photography — Motorsport photography by Shaun</title>
+  <meta name="description" content="Explore Shaun’s motorsport photography from Spa-Francorchamps, Barcelona, Magny-Cours and Zolder. Browse full race albums and book coverage for your team.">
+  <link rel="canonical" href="https://kingstonphotography.be/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kingston Photography — Motorsport photography by Shaun">
+  <meta property="og:description" content="From the pit lane to the chequered flag. Explore the albums and book race weekend coverage.">
+  <meta property="og:url" content="https://kingstonphotography.be/">
+  <meta property="og:image" content="https://kingstonphotography.be/albums/ELMS%204hrs%20Spa%202026%20Accredited/DSC00636.jpg">
+  <meta property="og:image:alt" content="Black and orange number 86 Ferrari at Spa-Francorchamps">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <meta property="og:image" content="assets/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261027b">
-  <title>Kingston Photography</title>
+  <link rel="preload" href="assets/kingston.svg" as="image">
+  <link rel="stylesheet" href="styles.css">
+  <script src="albums.js" defer></script>
+  <script src="script.js" defer></script>
 </head>
 <body>
-<div class="intro" id="intro" aria-hidden="true" hidden>
-  <div class="intro-scene" id="intro-scene"><span class="intro-shutter"></span><span class="intro-flash"></span></div>
-  <div class="intro-finder">
-    <div class="intro-finder-top"><img class="intro-mark" src="assets/logo-mark.png" alt="" width="640" height="220"><span class="intro-note" id="intro-note">Waiting for the moment</span></div>
-    <div class="intro-frame"><i></i><i></i><i></i><i></i><span class="intro-af"></span></div>
-    <div class="intro-finder-bottom"><span class="intro-mode"><b></b>AF-C</span><span class="intro-exposure" id="intro-exposure">1/2000 · F2.8 · ISO 200</span><span class="intro-album" id="intro-album"></span><span class="intro-count" id="intro-count">000</span></div>
-  </div>
-</div>
-<a class="skip-link" href="#photos">Skip to photos</a>
-<header class="header" id="top">
-  <a href="#top" class="logo" aria-label="Kingston Photography, back to top"><img class="logo-mark" src="assets/logo-mark.png" alt="" width="640" height="220"><span class="logo-type">KINGSTON<small>PHOTOGRAPHY</small></span></a>
-  <nav class="nav" aria-label="Main navigation"><a href="#photos">Photos</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
-  <!--    <a class="header-contact" href="#contact">CONTACT <span aria-hidden="true">↗</span></a>-->
-  <button class="menu-button" id="menu-button" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu"><span></span><span></span></button>
-</header>
-<nav class="mobile-nav" id="mobile-nav" aria-label="Mobile menu" hidden><a href="#photos">Photos</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <!-- Upper silhouette of DSC00636, mapped from the 2400 × 1600 original. -->
+    <clipPath id="roof" clipPathUnits="objectBoundingBox">
+      <path transform="scale(.00041666667 .000625)" d="M0 0H2400V884L2270 875L2260 891L2162 885L2131 854L2102 850Q2087 848 2077 880L1940 872L1910 838L1880 835Q1864 835 1855 864L1840 863L1844 844L1747 839Q1736 839 1732 867Q1634 830 1519 814L1577 659H1574L1517 814Q1451 805 1379 801L1390 681Q1391 674 1385 673L1359 670L1357 676L1386 679L1376 800L1370 784H1345L1340 795L1326 797Q1201 794 1168 806Q1070 836 954 897L954 871Q953 849 929 854Q901 858 902 878L905 890L896 916L874 913L795 905L782 897L751 897L747 889L718 896L714 889L690 901L687 891L656 906L581 957L0 972Z"/>
+    </clipPath>
+    <clipPath id="wec-roof" clipPathUnits="objectBoundingBox">
+      <path transform="scale(.00041666667 .000625)" d="M0 0H2400V800L2310 778L2310 751L2198 744Q2186 742 2182 774L2160 775L2125 742L2085 738Q2072 736 2057 776L2030 784L1992 753L1954 749Q1942 748 1931 775L1883 772Q1873 772 1863 815L1688 750L1550 710L1537 708L1597 579L1592 579L1533 708Q1466 692 1424 690L1434 631L1429 630L1418 688H1400L1403 678L1397 677L1388 686L1339 685L1346 586Q1347 577 1338 577L1312 576L1313 579L1342 582L1336 685L1330 686L1327 681L1306 681L1301 687Q1215 690 1160 709Q1113 717 1040 744Q990 749 952 770L890 798L751 789L718 790L683 803L590 834L0 834Z"/>
+    </clipPath>
+    <clipPath id="zolder-roof" clipPathUnits="objectBoundingBox">
+      <path transform="scale(.00041666667 .000625)" d="M0 -1200H2400V390L2330 376L2284 360L2201 359L2185 379L2198 408L2242 415L2236 442L2162 433C2020 347 1960 327 1784 323Q1662 317 1577 370L1580 358L1576 358L1570 377L1549 392Q1406 365 1297 392Q1215 418 1070 485L872 497L0 510Z"/>
+    </clipPath>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12H21M13 4l8 8-8 8"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></symbol>
+    <symbol id="squares" viewBox="0 0 16 16" stroke="none" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></symbol>
+    <symbol id="rows" viewBox="0 0 16 16"><path d="M1 3h14M1 8h14M1 13h14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></symbol>
+    <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6.5 10h7M10 6.5v7"/></symbol>
+  </svg>
 
-<main>
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-image" aria-hidden="true"></div>
-    <div class="hero-shade" aria-hidden="true"></div>
-    <div class="hero-inner">
-      <h1 id="hero-title"><span class="hero-word">KINGSTON</span><span class="hero-word hero-word--accent">PHOTOGRAPHY</span></h1>
-      <div class="hero-bottom">
-        <a href="#photos" class="hero-btn">VIEW PHOTOS <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></a>
-        <p class="hero-caption" id="hero-caption" hidden><span>Pictured</span><b id="hero-caption-album"></b></p>
+  <a class="skip" href="#photos">Skip to portfolio</a>
+  <header class="masthead inset">
+    <a class="brand" href="#top" aria-label="Kingston Photography home"><img src="assets/kp.svg" width="93" height="40" alt=""></a>
+    <nav aria-label="Main">
+      <a href="#top" aria-current="location">Home</a>
+      <a href="#photos">Portfolio</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="book" href="mailto:info@kingstonphotography.be?subject=Photography%20booking">Book a shoot <svg aria-hidden="true"><use href="#out"/></svg></a>
+  </header>
+
+  <main id="home">
+    <section id="top" class="hero" aria-label="Featured albums" aria-roledescription="carousel">
+      <h1 class="sr-only">Kingston Photography — Motorsport photography by Shaun</h1>
+      <div class="stage" aria-hidden="true">
+        <noscript><img class="wordmark" src="assets/kingston.svg" alt="Kingston Photography"></noscript>
+      </div>
+      <div class="deck inset">
+        <a id="feature" href="#photos" aria-live="polite" aria-atomic="true">
+          <span class="micro feature-label">Featured album <span class="frame-number"></span></span>
+          <span class="feature-title"><span></span><svg aria-hidden="true"><use href="#out"/></svg></span>
+        </a>
+        <div class="picker" role="group" aria-label="Select a featured album">
+          <button type="button" class="circle prev" aria-label="Previous featured album"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <div class="frames"></div>
+          <button type="button" class="circle next" aria-label="Next featured album"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <a class="explore micro" href="#stats">Scroll to explore <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section id="stats" class="stats inset" aria-label="The archive in numbers">
+      <dl>
+        <div><dt>Photographs</dt><dd id="total-photos"></dd></div>
+        <div><dt>Race weekends</dt><dd id="total-races"></dd></div>
+        <div><dt>Circuits</dt><dd id="total-circuits"></dd></div>
+        <div><dt>Albums</dt><dd id="total-albums"></dd></div>
+      </dl>
+    </section>
+
+    <section id="photos" class="portfolio inset" aria-labelledby="work-title">
+      <div class="section-head">
+        <h2 id="work-title" class="display">Portfolio</h2>
+        <div class="switch" role="group" aria-label="Portfolio layout">
+          <button type="button" aria-pressed="true" data-layout="gallery"><svg aria-hidden="true"><use href="#squares"/></svg>Gallery</button>
+          <button type="button" aria-pressed="false" data-layout="index"><svg aria-hidden="true"><use href="#rows"/></svg>Index</button>
+        </div>
+      </div>
+      <div class="albums" data-layout="gallery"></div>
+      <noscript>Enable JavaScript to browse the local albums and view the archive totals.</noscript>
+      <div class="archives">
+        <h3 class="micro tracks">More race photos</h3>
+        <a target="_blank" rel="noopener noreferrer" href="https://kingstonphotography.be/wec-6hrs-of-spa-2026">WEC 6H Spa <svg aria-hidden="true"><use href="#out"/></svg></a>
+        <a target="_blank" rel="noopener noreferrer" href="https://kingstonphotography.be/24hrs-spa-2026">24H Spa <svg aria-hidden="true"><use href="#out"/></svg></a>
+        <a target="_blank" rel="noopener noreferrer" href="https://kingstonphotography.be/24hrs-barcelona-2026-accredited-creventic">24H Barcelona <svg aria-hidden="true"><use href="#out"/></svg></a>
+        <a target="_blank" rel="noopener noreferrer" href="https://kingstonphotography.be/work">Full archive <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+    </section>
+
+    <section id="about" class="about inset" aria-labelledby="about-title">
+      <a class="portrait" hidden></a>
+      <div class="bio">
+        <h2 id="about-title" class="tracks micro">About the photographer</h2>
+        <p class="intro">I’m Shaun, a freelance motorsport photographer and partner of <a href="https://www.pitlane-news.com/" target="_blank" rel="noopener noreferrer">PitlaneNews</a>.</p>
+        <p>I photograph race weekends from the pit lane to the chequered flag. Away from the circuit, I shoot <a href="https://kingstonphotography.be/landscape" target="_blank" rel="noopener noreferrer">landscapes</a>, <a href="https://kingstonphotography.be/street" target="_blank" rel="noopener noreferrer">street scenes</a> and <a href="https://kingstonphotography.be/portrait" target="_blank" rel="noopener noreferrer">portraits</a>.</p>
+        <div class="bylines">
+          <h3 class="micro">Published in Pitlane News</h3>
+          <a href="https://www.pitlane-news.com/inter-europol-returns-to-victory-as-chaotic-4-hours-of-spa-delivers-drama-from-the-opening-lap/" target="_blank" rel="noopener noreferrer">4 Hours of Spa <svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="https://www.pitlane-news.com/up2race-porsche-completes-24-hour-triumph-as-championship-battles-reach-their-conclusion/" target="_blank" rel="noopener noreferrer">24 Hours of Barcelona <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <footer id="contact" class="contact inset">
+      <div class="booking">
+        <h2 class="display"><a href="mailto:info@kingstonphotography.be">Get in touch <svg aria-hidden="true"><use href="#out"/></svg></a></h2>
+        <p>For race coverage, team media or other commissions, send me your dates, location and a short brief.</p>
+      </div>
+      <div class="details">
+        <div><span class="micro">Email</span><a href="mailto:info@kingstonphotography.be">info@kingstonphotography.be</a>
+          <button class="copy" aria-label="Copy email address" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM5 15H3V3h12v2"/></svg></button>
+          <span class="copied" role="status"></span>
+        </div>
+        <div><span class="micro">Phone</span><a href="tel:+32470932040">+32 470 93 20 40</a></div>
+        <div><span class="micro">Instagram</span><a href="https://www.instagram.com/photography.kingston/" target="_blank" rel="noopener noreferrer">@photography.kingston <svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </div>
+      <div class="colophon">
+        <span>© Kingston Photography</span><span>VAT BE 1018.026.777</span>
+        <a href="#top">Back to top <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </footer>
+  </main>
+
+  <main id="album" hidden>
+    <div class="album-head inset">
+      <span class="micro tracks"></span>
+      <h1 class="display" tabindex="-1"></h1>
+    </div>
+    <div class="toolbar inset">
+      <a href="#photos"><svg aria-hidden="true"><use href="#arrow"/></svg>All albums</a>
+      <span class="micro" id="photo-total"></span>
+      <div class="switch" role="group" aria-label="Photo size">
+        <button type="button" aria-pressed="true" data-size="large">Large</button>
+        <button type="button" aria-pressed="false" data-size="compact">Compact</button>
       </div>
     </div>
-  </section>
+    <div class="photos inset" data-size="large"></div>
+    <a class="next-work inset" href="#photos"><span class="micro tracks">Next album</span><span class="display"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </main>
 
-  <section class="stats" aria-label="In numbers">
-    <ul class="stats-list">
-      <li><strong><span>XX</span></strong><span>Photos taken</span></li>
-      <li><strong><span>XX</span></strong><span>Race weekends</span></li>
-      <li><strong><span>XX</span></strong><span>Circuits</span></li>
-      <li><strong><span>XX</span></strong><span>Years behind the lens</span></li>
-    </ul>
-  </section>
-
-  <section class="gallery-section" id="photos" aria-labelledby="gallery-title">
-    <div class="section-top"><div><span class="eyebrow">PORTFOLIO</span><h2 id="gallery-title">IN THE <span>FRAME.</span></h2></div></div>
-    <div class="filter-bar" id="album-filters" role="group" aria-label="Filter by album"></div>
-    <p id="gallery-status" role="status" hidden></p>
-    <div class="photo-grid" id="photo-grid"></div>
-    <noscript>Enable JavaScript to view the photos.</noscript>
-    <div class="gallery-links"><span>MORE RACE PHOTOS</span><a href="https://kingstonphotography.be/wec-6hrs-of-spa-2026" target="_blank" rel="noopener noreferrer">WEC SPA ↗</a><a href="https://kingstonphotography.be/24hrs-spa-2026" target="_blank" rel="noopener noreferrer">24H SPA ↗</a><a href="https://kingstonphotography.be/24hrs-barcelona-2026-accredited-creventic" target="_blank" rel="noopener noreferrer">24H BARCELONA ↗</a></div>
-    <p class="image-credit">Photos: Kingston Photography, published and credited by <a href="https://www.pitlane-news.com/inter-europol-returns-to-victory-as-chaotic-4-hours-of-spa-delivers-drama-from-the-opening-lap/" target="_blank" rel="noopener noreferrer">Pitlane News (Spa)</a> and <a href="https://www.pitlane-news.com/up2race-porsche-completes-24-hour-triumph-as-championship-battles-reach-their-conclusion/" target="_blank" rel="noopener noreferrer">Pitlane News (Barcelona)</a>.</p>
-  </section>
-
-  <section class="about" id="about" aria-labelledby="about-title">
-    <div><span class="eyebrow">ABOUT</span><h2 id="about-title">BEHIND THE<br><span>LENS.</span></h2></div>
-    <div class="about-info"><p>I'm <strong>Shaun</strong>, a freelance motorsport photographer and proud partner of <a href="https://www.pitlane-news.com/" target="_blank" rel="noopener noreferrer">PitlaneNews</a>. From the pit lane to the chequered flag. And away from the track: landscapes, street scenes and portraits.</p></div>
-  </section>
-
-  <section class="contact" id="contact" aria-labelledby="contact-title">
-    <div class="contact-head"><div><span class="eyebrow">CONTACT</span><h2 id="contact-title">LET'S<br><span>SHOOT.</span></h2></div><div class="contact-simplified"><p>Want to book me for a race weekend, need media coverage for your team, or want to discuss a business opportunity? <strong>I'd love to hear from you.</strong></p><a class="contact-cta" href="mailto:info@kingstonphotography.be">EMAIL ME <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a></div></div>
-    <ul class="contact-list">
-      <li><span>Email</span><a href="mailto:info@kingstonphotography.be">info@kingstonphotography.be</a></li>
-      <li><span>Phone</span><a href="tel:+32470932040">+32 470 93 20 40</a></li>
-      <li><span>Instagram</span><a href="https://www.instagram.com/photography.kingston/" target="_blank" rel="noopener noreferrer">@photography.kingston</a></li>
-      <li><span>VAT number</span><b>BE 1018.026.777</b></li>
-    </ul>
-  </section>
-</main>
-
-<dialog id="lightbox" class="lightbox" aria-label="Photo gallery">
-  <div class="viewer-head"><span class="viewer-brand">KINGSTON / <span>PHOTOS</span></span><button class="viewer-close" id="viewer-close" type="button" aria-label="Close photo">CLOSE <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg></span></button></div>
-  <div class="viewer-layout"><div class="viewer-main"><img id="viewer-image" alt="" width="1100" height="760"><p id="viewer-status" role="status" hidden></p><div class="viewer-controls"><button id="viewer-prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7"/></svg></button><button id="viewer-next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7"/></svg></button></div><div class="viewer-caption"><span id="viewer-name"></span><span id="viewer-count"></span></div></div><aside class="viewer-sidebar"><div class="viewer-sidebar-heading"><strong>ALL PHOTOS</strong><span>click to choose</span></div><div class="viewer-thumbnails" id="viewer-thumbnails" role="group" aria-label="Choose a photo directly"></div></aside></div>
-</dialog>
-<script src="albums.js?v=20261027b" defer></script>
-<script src="script.js?v=20261027b" defer></script>
+  <dialog id="viewer" aria-label="Photo viewer">
+    <div class="viewer-head inset">
+      <strong id="viewer-title"></strong>
+      <span class="counter micro" aria-live="polite"></span>
+      <div>
+        <button class="expand" type="button" aria-pressed="false" aria-label="Fill window" aria-keyshortcuts="f" title="Fill window (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+        <button class="magnify" type="button" aria-pressed="false" title="Zoom photo" aria-label="Zoom photo"><svg aria-hidden="true"><use href="#zoom"/></svg></button>
+        <button class="exit" type="button" autofocus>Close <svg aria-hidden="true"><use href="#cross"/></svg></button>
+      </div>
+    </div>
+    <div class="viewer-body">
+      <button type="button" class="circle prev" aria-label="Previous photo"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div class="canvas"><img alt=""><p role="status"></p></div>
+      <button type="button" class="circle next" aria-label="Next photo"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+    <div class="rail" role="group" aria-label="Choose a photo"></div>
+  </dialog>
+  <template id="cover">
+    <div class="slide">
+      <div class="plate">
+        <img class="shot" alt="" fetchpriority="high">
+        <div class="type-layer">
+          <div class="name">
+            <div class="discipline">Motorsport Photography</div>
+            <img class="wordmark" alt="" src="assets/kingston.svg">
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
 </body>
 </html>

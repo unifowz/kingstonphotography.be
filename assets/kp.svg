@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 93 40" fill="#faf9f5">
+  <title>Kingston Photography</title>
+  <g transform="translate(13 1) skewX(-18)">
+    <path d="M0 0H13V14L28 0H44L24 18L34 38H19L13 24V38H0Z"/>
+    <path fill-rule="evenodd" d="M48 0H69Q80 0 80 10V15Q80 26 69 26H51V38H38V10ZM51 9V17H64Q67 17 67 14V12Q67 9 64 9Z"/>
+    <path d="M35 13L27 20L35 35Z" fill="#ff581c"/>
+  </g>
+</svg>

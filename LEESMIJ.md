@@ -1,58 +1,26 @@
-# Kingston Photography — albums beheren
+# Kingston Photography beheren
 
-## Snel starten op Windows
+## Lokaal bekijken
 
-1. Pak de volledige ZIP uit (niet rechtstreeks vanuit de ZIP openen).
-2. Installeer Python 3.9 of nieuwer als je dat nog niet hebt. Vink bij installatie **Add Python to PATH** aan.
-3. Dubbelklik op `START.bat`. De website opent op http://127.0.0.1:8000/.
-4. Laat het terminalvenster open. Stoppen: Ctrl+C of het venster sluiten.
+Open `index.html` voor de laatst opgeslagen versie. Met Python 3.9 of nieuwer kun je ook dubbelklikken op `START.bat` of `python update_albums.py --serve` uitvoeren. Vernieuw de pagina om de fotomappen opnieuw in te lezen. Stop de server met Ctrl+C.
 
-Geen extra Python-pakketten nodig. Je kunt ook `index.html` direct openen; die gebruikt de laatst gegenereerde fotolijst.
+De site is ontworpen voor desktop. Kies een omslagfoto met de pijltjes of de miniaturen. Klik op de albumnaam om de reeks te openen. Beweeg in Portfolio over een foto voor meer beelden of kies Index voor de lijst. Elk album heeft een eigen deelbare link.
 
-## Foto's toevoegen en namen aanpassen
+In de fotoviewer blader je met de pijltjestoetsen of de miniaturen. Home en End gaan naar het eerste en laatste beeld. Klik om in te zoomen en beweeg de muis om de details te bekijken. Met F vult de foto het venster. Escape sluit eerst de zoom, dan de vergrote weergave en daarna de viewer.
 
-Alle albums staan in `albums/`. Er zitten al 13 foto's in twee albums:
+## Albums publiceren
 
-- `albums/Barcelona - 24H 2026/`
-- `albums/Spa - ELMS 2026/`
+1. Maak voor elk album een map in `albums/`. Plaats daarin rechtstreeks JPG-, JPEG-, PNG-, WebP-, AVIF- of GIF-bestanden. Gebruik bij voorkeur JPG of PNG zodat het fotorooster de juiste afmetingen kent. Nummer de foto's voor een vaste volgorde. Als je een map hernoemt, verandert ook de link.
+2. Installeer desgewenst eenmalig Pillow met `python -m pip install Pillow`. Voer `python make_previews.py` uit om kleine WebP-bestanden aan te maken. De originelen blijven behouden.
+3. Dubbelklik op `UPDATE-ALBUMS.bat` of voer `python update_albums.py` uit. Het script maakt `albums.js` opnieuw aan. Zonder recente voorvertoning gebruikt de site de originele foto.
+4. Upload `index.html`, `styles.css`, `script.js`, `albums.js` en de volledige mappen `assets/`, `albums/` en `previews/`. Haal verwijderde foto's en hun voorvertoningen ook van de server.
 
-Maak bijvoorbeeld de map `albums/Zolder 2027/` en zet je foto's rechtstreeks daarin. De mapnaam wordt automatisch de albumnaam in de filters en de fotoviewer. Hernoem de map om de titel aan te passen. Verwijder foto's of een volledige albummap om ze te verwijderen uit de galerij.
+Behoud de afzonderlijk gehoste racegalerijen en de pagina's voor portretten, landschappen en straatfotografie. De paden staan in [README.md](README.md). Werk de verwijzingen in `index.html` bij als die pagina's verhuizen.
 
-Met `START.bat`: vernieuw de browser na elke wijziging (F5).
-Met direct geopende HTML of IntelliJ's webserver: voer na elke wijziging `UPDATE-ALBUMS.bat` uit en vernieuw daarna de pagina.
+## Selectie en cijfers
 
-Ondersteund: JPG, JPEG, PNG, WebP, AVIF en GIF, ook hoofdletters. HEIC/RAW eerst omzetten naar JPG of WebP. Lege mappen, verborgen bestanden en submappen binnen een album worden overgeslagen. Een beschadigd bestand geeft een melding in de viewer.
+Nieuwe mappen verschijnen automatisch. In `editions` bovenaan `script.js` kun je de volgorde, titel, omslagfoto, extra beelden en openingsfoto instellen. Gebruik bij `folder` de exacte mapnaam en bij `cover`, `sequence` en `feature` de bestandsnaam zonder extensie. De uitsneden van de openingsfoto's staan in `styles.css`. De drie maskers in `index.html` horen bij de originele uitsneden van `DSC00636`, `DSC06165` en `DSC00842`. Pas ook de sociale voorvertoning aan bij een nieuwe openingsfoto.
 
-Albums en foto's worden op naam gesorteerd, met natuurlijke nummering: `1.jpg`, `2.jpg`, `10.jpg`. Gebruik bijvoorbeeld `01-start.jpg`, `02-pitstop.jpg` om de volgorde te bepalen. Spaties, accenten, `#` en `&` in namen worden ondersteund. De grote achtergrond bovenaan is bij elk bezoek een willekeurige liggende foto uit alle albums; de intro eindigt altijd op diezelfde foto. Staande foto's worden daarvoor niet gekozen.
+De teller telt de lokale foto's en albums. Elk album met een ingevuld veld `circuit` telt als één raceweekend. Gebruik voor hetzelfde circuit steeds dezelfde schrijfwijze. De zes lokale albums bevatten samen 554 foto's. Vijf raceweekenden vonden plaats op vier circuits. Gjerdrum telt alleen mee voor de foto's en albums.
 
-## Bewerken in IntelliJ
-
-Open de uitgepakte projectmap. Bewerk:
-
-- `index.html`: teksten, navigatie en de contactlink.
-- `styles.css`: kleuren, lettertypes en layout.
-- `script.js`: filters, menu en fotoviewer.
-- `albums/`: albumtitels en foto's.
-
-`albums.js` is gegenereerd; niet handmatig aanpassen. Contactgegevens (e-mail, telefoon, Instagram, btw-nummer) staan in de contactsectie en de footer van `index.html`. Het logo staat in `assets/`: `logo.png` (volledig), `logo-mark.png` (icoon voor header en intro), `favicon.png` en `apple-touch-icon.png`.
-
-## Terminal (Windows, macOS, Linux)
-
-Vanuit deze projectmap:
-
-```sh
-python update_albums.py --serve
-```
-
-Op macOS/Linux heet het commando meestal `python3`. Op Windows werkt ook `py -3`.
-Een andere poort: `python update_albums.py --serve --port 8001`.
-
-## Publiceren op statische hosting
-
-1. Voer `UPDATE-ALBUMS.bat` uit (of `python update_albums.py`).
-2. Upload `index.html`, `styles.css`, `script.js`, `albums.js`, `assets/` en `albums/` met dezelfde mapstructuur.
-3. Upload na veranderingen ook de nieuwe `albums.js` en gewijzigde foto's. Verwijder oude foto's op de hosting als je ze ook daar weg wilt hebben.
-
-De gepubliceerde website heeft geen Python of backend nodig. Alleen foto's op de server zetten zonder de fotolijst opnieuw te genereren is niet voldoende. `START.bat` is uitsluitend een lokale previewserver, geen publieke hosting.
-
-De bestaande foto's zijn overgenomen van de externe adressen in je aangeleverde HTML; de bronvermeldingen staan nog op de pagina. De galerij gebruikt nu lokale bestanden. Google Fonts en de bestaande externe links hebben wel internet nodig.
+De contactgegevens en publicaties staan in `index.html`. De boekingslink opent het e-mailprogramma van de bezoeker.
