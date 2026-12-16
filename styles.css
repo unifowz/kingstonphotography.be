@@ -132,9 +132,10 @@ a svg { transition: transform .38s var(--ease) }
   overflow: hidden;
   container-type: size;
 }
-.stage, .slide, .type-layer { position: absolute; inset: 0 }
-.stage { display: grid; place-items: center }
-.slide { background: #090909; overflow: hidden }
+.stage, .layer { position: absolute; inset: 0 }
+.stage { isolation: isolate }
+.layer { background: #090909; overflow: hidden; z-index: 0 }
+.foreground { bottom: 40%; background: transparent; z-index: 2; pointer-events: none }
 .plate { position: absolute; inset: 0 }
 .shot {
   position: absolute;
@@ -147,8 +148,14 @@ a svg { transition: transform .38s var(--ease) }
   inset: 0;
   background: linear-gradient(#000b, #0004 36%, transparent 55%);
 }
-.type-layer { z-index: 1; clip-path: var(--silhouette, none) }
-.name { position: absolute; inset: 21cqh var(--gutter) auto; height: min(17vw, 25cqh) }
+/* One stationary wordmark between the moving photos and their rooflines. */
+.name {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--gutter);
+  bottom: calc(100% - clamp(38cqh, 83cqh - 21.65vw, 44cqh) - min(3.4cqw, 5.5cqh));
+  height: min(19.2vw, 29cqh);
+}
 .wordmark { object-fit: fill }
 .discipline {
   position: absolute;
@@ -165,22 +172,18 @@ a svg { transition: transform .38s var(--ease) }
   line-height: 1;
 }
 .discipline::before { margin-right: .28em }
-/* Roof coordinates on the original 3:2 prints. The clip, photo and name
-   share one coordinate system so their edges stay aligned at every width. */
+/* Keep each foreground registered to its original 3:2 photo. */
 .slide[data-shot="DSC00636"] {
   --roof: 50%;
   --horizon: clamp(38cqh, 83cqh - 21.65vw, 44cqh);
-  --silhouette: url(#roof);
 }
 .slide[data-shot="DSC00842"] {
   --roof: 42.8%;
   --horizon: clamp(38cqh, 83cqh - 21vw, 44cqh);
-  --silhouette: url(#wec-roof);
 }
 .slide[data-shot="DSC06165"] {
   --roof: 20.25%;
   --horizon: clamp(40cqh, 84cqh - 18.5vw, 44cqh);
-  --silhouette: url(#zolder-roof);
 }
 :is([data-shot="DSC00636"], [data-shot="DSC00842"], [data-shot="DSC06165"]) .plate {
   inset: auto;
@@ -188,11 +191,6 @@ a svg { transition: transform .38s var(--ease) }
   width: 100%;
   aspect-ratio: 3/2;
   margin-top: calc(var(--roof) / -1.5);
-}
-:is([data-shot="DSC00636"], [data-shot="DSC00842"], [data-shot="DSC06165"]) .name {
-  top: auto;
-  bottom: calc(100% - var(--roof) - min(5.1%, 5.5cqh));
-  height: min(19.2vw, 29cqh);
 }
 .slide[data-shot="DSC00636"] .plate::after, .slide[data-shot="DSC06165"] .plate::after { display: none }
 .slide[data-shot="DSC00636"] .shot, .slide[data-shot="DSC00842"] .shot { mask-image: linear-gradient(transparent, black 8% 87%, transparent 100%) }
@@ -273,7 +271,7 @@ a svg { transition: transform .38s var(--ease) }
 button:is([aria-pressed=true], :hover, :focus-visible) img { opacity: 1 }
 .frames button:hover { transform: translateY(-4px) }
 @media (min-aspect-ratio: 19/10) {
-  .slide .name {
+  .name {
     height: clamp(24cqh, 69cqh - 21vw, 29cqh);
     margin-inline: auto;
     max-width: 185cqh;
@@ -282,7 +280,7 @@ button:is([aria-pressed=true], :hover, :focus-visible) img { opacity: 1 }
   .discipline { bottom: calc(100% + 1.8cqh) }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .opening .wordmark { animation: print .85s var(--ease) }
+  .wordmark { animation: print .85s var(--ease) }
   @keyframes print {
     from { clip-path: inset(0 0 100%); transform: translateY(6%) }
     to { clip-path: inset(0); transform: none }

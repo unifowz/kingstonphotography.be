@@ -97,32 +97,59 @@ if (!features.length && albums.length) {
 
 const stage = $('.stage');
 const frames = $('.frames');
+const silhouettes = { DSC00636: 'roof', DSC00842: 'wec-roof', DSC06165: 'zolder-roof' };
 let current = 0;
 let changeId = 0;
+
+function transitionCover(slide, previous, direction) {
+  stage.append(slide);
+  if (!previous || reduced.matches) {
+    previous?.remove();
+    return;
+  }
+
+  // On rapid navigation, complete both halves of the incoming wipe together.
+  for (const layer of previous.children) {
+    layer.getAnimations().forEach(animation => animation.finish());
+  }
+
+  const left = 'inset(0 100% 0 0)';
+  const right = 'inset(0 0 0 100%)';
+  const full = 'inset(0 0 0 0)';
+  const enter = [{ clipPath: direction > 0 ? right : left }, { clipPath: full }];
+  const exit = [{ clipPath: full }, { clipPath: direction > 0 ? left : right }];
+  const [background, foreground] = slide.children;
+  const outgoing = previous.querySelector('.foreground');
+  const wipe = animate(background, enter, 750);
+  if (foreground) animate(foreground, enter, 750);
+  if (outgoing) animate(outgoing, exit, 750);
+  wipe.finished.then(() => previous.remove());
+  for (const plate of slide.querySelectorAll('.plate')) {
+    animate(plate, [{ transform: 'scale(1.075)' }, { transform: 'scale(1)' }], 1050);
+  }
+}
 
 async function showFeature(index, direction = 1) {
   current = (index + features.length) % features.length;
   const id = ++changeId;
   const album = features[current];
   const photo = album.hero;
-  const slide = $('#cover').content.firstElementChild.cloneNode(true);
+  const slide = document.importNode($('#cover').content.firstElementChild, true);
   slide.dataset.shot = photo.name;
   const image = slide.querySelector('.shot');
   loadImage(image, photo, '100vw');
-  const previous = stage.lastElementChild;
+  const previous = stage.querySelector('.slide:last-child');
   if (previous) {
     await image.decode().catch(() => {});
     if (id !== changeId) return;
   }
-  if (!previous) slide.classList.add('opening');
-  stage.append(slide);
-  if (previous) {
-    const start = direction > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
-    const wipe = animate(slide, [{ clipPath: start }, { clipPath: 'inset(0 0 0 0)' }], 750);
-    animate(slide.firstElementChild, [{ transform: 'scale(1.075)' }, { transform: 'scale(1)' }], 1050);
-    if (wipe) wipe.onfinish = () => previous.remove();
-    else previous.remove();
+  if (silhouettes[photo.name]) {
+    const foreground = slide.firstElementChild.cloneNode(true);
+    foreground.classList.add('foreground');
+    foreground.querySelector('.plate').style.clipPath = 'url(#' + silhouettes[photo.name] + ')';
+    slide.append(foreground);
   }
+  transitionCover(slide, previous, direction);
   $('#feature').href = album.href;
   $('#feature').setAttribute('aria-label', 'View ' + album.title + ' album. ' + (album.description || ''));
   $('.frame-number').textContent = pad(current + 1) + ' / ' + pad(features.length);
@@ -141,10 +168,7 @@ features.forEach((album, index) => {
   frames.append(button);
 });
 if (features.length) showFeature(0);
-else {
-  $('.deck').hidden = true;
-  stage.append(make('p', 'display', 'Kingston Photography'));
-}
+else $('.deck').hidden = true;
 $('.picker').hidden = features.length < 2;
 $('.picker .prev').onclick = () => showFeature(current - 1, -1);
 $('.picker .next').onclick = () => showFeature(current + 1);
