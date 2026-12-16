@@ -4,9 +4,11 @@
 
 Open `index.html` voor de laatst opgeslagen versie. Met Python 3.9 of nieuwer kun je ook dubbelklikken op `START.bat` of `python update_albums.py --serve` uitvoeren. Vernieuw de pagina om de fotomappen opnieuw in te lezen. Stop de server met Ctrl+C.
 
-De site is ontworpen voor desktop. Kies een omslagfoto met de pijltjes of de miniaturen. Klik op de albumnaam om de reeks te openen. Beweeg in Portfolio over een foto voor meer beelden of kies Index voor de lijst. Elk album heeft een eigen deelbare link.
+De site ondersteunt computers, tablets en telefoons. Kies op de computer een omslagfoto met de pijltjes of de miniaturen. Klik op de albumnaam om de reeks te openen. Beweeg in Portfolio over een foto voor meer beelden of kies Index voor de lijst. Elk album heeft een eigen deelbare link.
 
 In de fotoviewer blader je met de pijltjestoetsen of de miniaturen. Home en End gaan naar het eerste en laatste beeld. Klik om in te zoomen en beweeg de muis om de details te bekijken. Met F vult de foto het venster. Escape sluit eerst de zoom, dan de vergrote weergave en daarna de viewer.
+
+Op de telefoon open je de navigatie met de menuknop. Veeg op de startpagina horizontaal over de omslagfoto om van album te wisselen. In Gallery kun je over een albumhoes vegen om meer beelden te zien of erop tikken om het album te openen. Veeg in de fotoviewer om te bladeren. Tik om in te zoomen, sleep om de details te bekijken en tik opnieuw om uit te zoomen.
 
 ## Albums publiceren
 

@@ -51,6 +51,56 @@ function make(tag, className, content) {
   return node;
 }
 
+function touchGestures(element, { swipe, ignore, startPan }) {
+  let gesture;
+  let suppressClick = false;
+
+  element.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') {
+      suppressClick = false;
+      return;
+    }
+    if (!event.isPrimary) {
+      if (gesture) suppressClick = true;
+      gesture = null;
+      return;
+    }
+    suppressClick = false;
+    if (ignore?.(event.target)) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, pan: startPan?.() };
+  });
+
+  function move(event) {
+    const x = event.clientX - gesture.x;
+    const y = event.clientY - gesture.y;
+    if (!gesture.axis && Math.hypot(x, y) >= 10) {
+      gesture.axis = Math.abs(x) > Math.abs(y) * 1.25 ? 'horizontal' : 'vertical';
+      suppressClick = true;
+    }
+    if (gesture.axis && gesture.pan) gesture.pan(x, y);
+    return x;
+  }
+
+  element.addEventListener('pointermove', event => {
+    if (gesture?.id === event.pointerId) move(event);
+  });
+  element.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const x = move(event);
+    if (!gesture.pan && gesture.axis === 'horizontal' && Math.abs(x) >= 36) swipe(x < 0 ? 1 : -1);
+    gesture = null;
+  });
+  element.addEventListener('pointercancel', event => {
+    if (gesture?.id === event.pointerId) gesture = null;
+  });
+  element.addEventListener('click', event => {
+    if (!suppressClick || !event.detail || event.pointerType === 'mouse') return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}
+
 const albums = (window.KINGSTON_ALBUMS || []).filter(album => album.photos.length).map(album => {
   const info = editions.find(item => item.folder === album.name);
   const title = info?.title || album.name.replace(/\s+Accredited$/i, '');
@@ -137,7 +187,7 @@ async function showFeature(index, direction = 1) {
   const slide = document.importNode($('#cover').content.firstElementChild, true);
   slide.dataset.shot = photo.name;
   const image = slide.querySelector('.shot');
-  loadImage(image, photo, '100vw');
+  loadImage(image, photo, '(orientation: portrait) 115svh, 100vw');
   const previous = stage.querySelector('.slide:last-child');
   if (previous) {
     await image.decode().catch(() => {});
@@ -172,6 +222,12 @@ else $('.deck').hidden = true;
 $('.picker').hidden = features.length < 2;
 $('.picker .prev').onclick = () => showFeature(current - 1, -1);
 $('.picker .next').onclick = () => showFeature(current + 1);
+touchGestures($('#top'), {
+  ignore: target => target.closest('.deck a, .deck button'),
+  swipe: delta => {
+    if (features.length > 1) showFeature(current + delta, delta);
+  }
+});
 // Archive totals are scoped to the folders actually in this edition.
 const races = albums.filter(album => album.circuit);
 const stats = {
@@ -212,7 +268,8 @@ function addWork(album, index) {
   const link = make('a', 'work');
   link.href = album.href;
   const print = make('div', 'print');
-  const cover = photoElement(album.art, album.alt || album.title);
+  const sizes = '(max-width: 700px) 90vw, 50vw';
+  const cover = photoElement(album.art, album.alt || album.title, sizes);
   const marker = make('div', 'scrub');
   const previews = [album.art, ...(album.sequence || []).map(name => album.photos.find(p => p.name === name))]
     .filter(Boolean);
@@ -225,7 +282,7 @@ function addWork(album, index) {
       if (next === displayed) return;
       displayed = next;
       const ticket = ++request;
-      const incoming = next ? photoElement(previews[next], '', '44vw') : cover;
+      const incoming = next ? photoElement(previews[next], '', sizes) : cover;
       if (next) {
         incoming.loading = 'eager';
         await incoming.decode().catch(() => {});
@@ -233,7 +290,7 @@ function addWork(album, index) {
       }
       print.firstElementChild.replaceWith(incoming);
       [...marker.children].forEach((item, i) => item.classList.toggle('current', i === next));
-      animate(incoming, [{ opacity: .7, transform: 'scale(1.055)' }, { opacity: 1, transform: 'scale(1.025)' }], 480);
+      animate(incoming, [{ opacity: .7, transform: 'scale(1.055)' }, {}], 480);
     }
     marker.children[0].className = 'current';
     print.append(marker);
@@ -242,7 +299,13 @@ function addWork(album, index) {
       const { x, width } = print.getBoundingClientRect();
       preview(Math.max(0, Math.min(previews.length - 1, Math.floor((event.clientX - x) / width * previews.length))));
     };
-    print.onpointerleave = () => preview(0);
+    print.onpointerleave = event => {
+      if (event.pointerType === 'mouse') preview(0);
+    };
+    touchGestures(print, {
+      ignore: () => portfolio.dataset.layout === 'index',
+      swipe: delta => preview((displayed + delta + previews.length) % previews.length)
+    });
   }
   const count = album.photos.length;
   const detail = make('span', 'work-detail micro', [album.year, pad(count) + (count === 1 ? ' photo' : ' photos')].filter(Boolean).join('   /   '));
@@ -297,9 +360,11 @@ copy.onclick = async () => {
 // Justified rows preserve the original crops, even when portrait and landscape
 // frames are mixed. Set each row's relative widths once per density change.
 const wall = $('.photos');
+const narrowWall = matchMedia('(max-width: 700px)');
 let activeAlbum;
 function arrangeWall() {
-  const target = wall.dataset.size === 'large' ? 3.85 : 6.9;
+  const [large, compact] = narrowWall.matches ? [1.65, 3.3] : [3.85, 6.9];
+  const target = wall.dataset.size === 'large' ? large : compact;
   const photos = activeAlbum.photos;
   let row = [];
   let weight = 0;
@@ -322,6 +387,10 @@ function arrangeWall() {
   });
   justify(true);
 }
+
+narrowWall.addEventListener('change', () => {
+  if (activeAlbum) arrangeWall();
+});
 
 switchView('.toolbar .switch', 'size', wall, () => {
   const anchor = [...wall.children].find(tile => tile.getBoundingClientRect().bottom > innerHeight / 3);
@@ -355,6 +424,17 @@ function openAlbum(album) {
 
 // Bring navigation back on upward scroll without obscuring the galleries.
 const header = $('.masthead');
+const menuToggle = $('.menu-toggle');
+function toggleMenu(open) {
+  header.classList.toggle('menu-open', open);
+  menuToggle.setAttribute('aria-expanded', open);
+  if (open) {
+    const cover = stage.querySelector('.slide:last-child .shot');
+    if (cover) header.style.setProperty('--menu-image', 'url("' + cover.currentSrc + '")');
+  }
+}
+menuToggle.onclick = () => toggleMenu(!header.classList.contains('menu-open'));
+matchMedia('(max-width: 960px)').addEventListener('change', () => toggleMenu(false));
 const sections = ['top', 'photos', 'about', 'contact'].map(id => document.getElementById(id));
 const navLinks = $$('nav a');
 let activeLink = 0;
@@ -362,6 +442,7 @@ let lastY = 0;
 function updateHeader() {
   const y = window.scrollY;
   const away = !activeAlbum && y > innerHeight * .85;
+  header.classList.toggle('scrolled', y > 32);
   header.classList.toggle('away', away);
   if (!away || Math.abs(y - lastY) > 8) {
     header.classList.toggle('returning', away && y < lastY);
@@ -387,6 +468,7 @@ const detail = $('#album');
 // Preserve the user's place on Back, including when returning from a long album.
 history.scrollRestoration = 'manual';
 function route(restore = false) {
+  toggleMenu(false);
   const album = albums.find(item => item.href === location.hash);
   const changedView = Boolean(album || activeAlbum);
   if (viewer.open) viewer.close();
@@ -454,25 +536,57 @@ function fillWindow(expanded) {
 }
 
 let controlsTimer;
+let touchControls = matchMedia('(hover: none)').matches;
 function revealControls() {
   clearTimeout(controlsTimer);
   viewer.classList.remove('idle');
-  if (viewer.classList.contains('expanded')) {
+  if (viewer.classList.contains('expanded') && !touchControls) {
     controlsTimer = setTimeout(() => viewer.classList.add('idle'), 1600);
   }
 }
-viewer.addEventListener('pointermove', () => {
+viewer.addEventListener('pointerdown', event => {
+  touchControls = event.pointerType === 'touch';
+  revealControls();
+});
+viewer.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse') touchControls = false;
   if (viewer.classList.contains('expanded')) revealControls();
 });
 
 $('.expand').onclick = () => fillWindow(!viewer.classList.contains('expanded'));
 
+const zoomFactor = 2.2;
+canvas.style.setProperty('--zoom', zoomFactor);
+let zoomX = .5;
+let zoomY = .5;
+
+// Only pan along an axis when the zoomed photograph fills it. The image
+// element also includes the black margins added by object-fit: contain.
+function limitOrigin(position, frame, photo) {
+  const inset = Math.min(.5, (1 - photo / frame) * zoomFactor / (2 * (zoomFactor - 1)));
+  return Math.max(inset, Math.min(1 - inset, position));
+}
+
 function setZoom(zoomed, x = .5, y = .5) {
+  const image = canvas.querySelector('img');
+  if (zoomed && image.naturalWidth && image.clientWidth && image.clientHeight) {
+    const scale = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight);
+    x = limitOrigin(x, image.clientWidth, image.naturalWidth * scale);
+    y = limitOrigin(y, image.clientHeight, image.naturalHeight * scale);
+  }
+  zoomX = x;
+  zoomY = y;
   canvas.classList.toggle('zoomed', zoomed);
   $('.magnify').setAttribute('aria-pressed', zoomed);
-  canvas.style.setProperty('--x', x * 100 + '%');
-  canvas.style.setProperty('--y', y * 100 + '%');
+  canvas.style.setProperty('--x', zoomX * 100 + '%');
+  canvas.style.setProperty('--y', zoomY * 100 + '%');
 }
+
+new ResizeObserver(() => {
+  if (!viewer.open) return;
+  if (canvas.classList.contains('zoomed')) setZoom(true, zoomX, zoomY);
+  if (!viewer.classList.contains('expanded')) centerThumbnail();
+}).observe(canvas);
 
 function point(event) {
   const box = canvas.getBoundingClientRect();
@@ -480,10 +594,25 @@ function point(event) {
 }
 
 canvas.onpointermove = event => {
-  if (canvas.classList.contains('zoomed')) setZoom(true, ...point(event));
+  if (event.pointerType !== 'touch' && canvas.classList.contains('zoomed')) setZoom(true, ...point(event));
 };
 canvas.onclick = event => setZoom(!canvas.classList.contains('zoomed'), ...point(event));
 $('.magnify').onclick = () => setZoom(!canvas.classList.contains('zoomed'));
+touchGestures(canvas, {
+  swipe: delta => {
+    if (viewer.open && activeAlbum.photos.length > 1) showPhoto(selected + delta);
+  },
+  startPan: () => {
+    if (!canvas.classList.contains('zoomed')) return;
+    const image = canvas.querySelector('img');
+    const [x, y] = [zoomX, zoomY];
+    const width = Math.max(1, image.offsetWidth) * (zoomFactor - 1);
+    const height = Math.max(1, image.offsetHeight) * (zoomFactor - 1);
+    return (dx, dy) => {
+      if (canvas.classList.contains('zoomed')) setZoom(true, x - dx / width, y - dy / height);
+    };
+  }
+});
 
 async function showPhoto(index) {
   setZoom(false);
@@ -555,6 +684,10 @@ rail.onwheel = event => {
 
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (header.classList.contains('menu-open')) {
+    if (event.key === 'Escape') toggleMenu(false);
+    return;
+  }
   const delta = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (viewer.open) {
     if (delta) showPhoto(selected + delta);

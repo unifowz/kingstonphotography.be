@@ -1,6 +1,6 @@
 # Kingston Photography
 
-A desktop portfolio for Shaun’s motorsport photography. It runs on static hosting with local photographs, JavaScript and fonts. See [LEESMIJ.md](LEESMIJ.md) for the Dutch guide.
+A portfolio for Shaun’s motorsport photography, with desktop, tablet and phone layouts. It runs on static hosting with local photographs, JavaScript and fonts. See [LEESMIJ.md](LEESMIJ.md) for the Dutch guide.
 
 ## Preview
 
@@ -9,6 +9,8 @@ Open `index.html` for the last published selection. To preview changes to photo 
 Use the arrows or thumbnails to change the cover. The caption opens the selected album. In Portfolio, move across a cover to preview more frames or switch to Index to see the list. Each album has a shareable URL and Large and Compact layouts. The browser’s Back button restores your scroll position.
 
 In the viewer, use the arrow keys to browse, Home and End to jump, or scroll the thumbnail strip. Click a photograph to zoom and move the pointer to pan. Press F to fill the window. Escape leaves zoom, then the expanded view, then the viewer. The site respects reduced motion.
+
+On phones, open navigation with the menu button. Swipe horizontally on the homepage cover to change albums. In Gallery, swipe an album cover to preview more images or tap it to open the album. In the viewer, swipe to change photos, tap to zoom, drag to pan and tap again to zoom out.
 
 ## Publish an album
 
